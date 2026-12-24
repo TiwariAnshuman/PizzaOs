@@ -17,24 +17,61 @@ const navigation = [
   {
     title: "OVERVIEW",
     items: [
-      { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+      {
+        name: "Dashboard",
+        path: "/dashboard",
+        icon: LayoutDashboard,
+      },
     ],
   },
   {
     title: "OPERATIONS",
     items: [
-      { name: "Orders", path: "/orders", icon: ClipboardList },
-      { name: "POS", path: "/pos", icon: ShoppingCart },
-      { name: "Kitchen", path: "/kitchen", icon: ChefHat },
-      { name: "Inventory", path: "/inventory", icon: Package },
+      {
+        name: "Orders",
+        path: "/orders",
+        icon: ClipboardList,
+      },
+      {
+        name: "POS",
+        path: "/pos",
+        icon: ShoppingCart,
+      },
+      {
+        name: "Kitchen",
+        path: "/kitchen",
+        icon: ChefHat,
+      },
+      {
+        name: "Inventory",
+        path: "/inventory",
+        icon: Package,
+      },
     ],
   },
   {
     title: "MANAGEMENT",
     items: [
-      { name: "Customers", path: "/customers", icon: Users },
-      { name: "Reports", path: "/reports", icon: BarChart3 },
-      { name: "Settings", path: "/settings", icon: Settings },
+      {
+        name: "Staff",
+        path: "/dashboard/staff",
+        icon: Users,
+      },
+      {
+        name: "Customers",
+        path: "/customers",
+        icon: Users,
+      },
+      {
+        name: "Reports",
+        path: "/reports",
+        icon: BarChart3,
+      },
+      {
+        name: "Settings",
+        path: "/settings",
+        icon: Settings,
+      },
     ],
   },
 ];
@@ -42,6 +79,7 @@ const navigation = [
 const Sidebar = ({ isOpen, onClose }) => {
   return (
     <>
+      {/* Mobile Overlay */}
       {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
@@ -49,28 +87,39 @@ const Sidebar = ({ isOpen, onClose }) => {
         />
       )}
 
+      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col
         bg-[#171717] text-white transition-transform duration-300
         lg:translate-x-0
         ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
+        {/* Brand */}
         <div className="flex h-20 items-center justify-between border-b border-white/10 px-6">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-orange-500 p-2">
               <Pizza size={22} />
             </div>
+
             <div>
               <h1 className="text-xl font-bold">PizzaOS</h1>
-              <p className="text-xs text-gray-400">Restaurant Management</p>
+              <p className="text-xs text-gray-400">
+                Restaurant Management
+              </p>
             </div>
           </div>
 
-          <button onClick={onClose} className="lg:hidden">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 transition hover:bg-white/10 lg:hidden"
+            aria-label="Close sidebar"
+          >
             <X size={22} />
           </button>
         </div>
 
+        {/* Navigation */}
         <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-7">
           {navigation.map((group) => (
             <div key={group.title}>
@@ -86,11 +135,12 @@ const Sidebar = ({ isOpen, onClose }) => {
                     <NavLink
                       key={item.path}
                       to={item.path}
+                      end={item.path === "/dashboard"}
                       onClick={onClose}
                       className={({ isActive }) =>
                         `flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
                           isActive
-                            ? "bg-orange-500 text-white"
+                            ? "bg-orange-500 text-white shadow-lg shadow-orange-500/10"
                             : "text-gray-400 hover:bg-white/10 hover:text-white"
                         }`
                       }
@@ -105,6 +155,7 @@ const Sidebar = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
+        {/* Footer */}
         <div className="border-t border-white/10 p-5">
           <p className="text-xs text-gray-500">
             PizzaOS v1.0.0

@@ -1,55 +1,41 @@
 
+import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 
 import { User, Restaurant } from "../models/index.js";
-
 import {
   generateAccessToken,
   generateRefreshToken,
 } from "../utils/generateTokens.js";
 
-// Hash refresh token before storing it
-const hashToken = (token) => {
-  return crypto
-    .createHash("sha256")
-    .update(token)
-    .digest("hex");
-};
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
 
-// Safely compare token hashes
 const compareTokenHashes = (token, storedHash) => {
-  if (!storedHash) return false;
+  const incomingHash = hashToken(token);
 
-  const suppliedHash = hashToken(token);
-
-  const suppliedBuffer = Buffer.from(suppliedHash, "hex");
+  const incomingBuffer = Buffer.from(incomingHash, "hex");
   const storedBuffer = Buffer.from(storedHash, "hex");
 
-  if (suppliedBuffer.length !== storedBuffer.length) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(
-    suppliedBuffer,
-    storedBuffer
+  return (
+    incomingBuffer.length === storedBuffer.length &&
+    crypto.timingSafeEqual(incomingBuffer, storedBuffer)
   );
 };
 
-// LOGIN USER
-export const loginUser = async (
+// LOGIN
+export const loginUser = async ({
   restaurantSlug,
   email,
-  password
-) => {
+  password,
+}) => {
   const restaurant = await Restaurant.findOne({
-    slug: restaurantSlug.toLowerCase().trim(),
-    isActive: true,
+    slug: restaurantSlug,
   });
 
-  if (!restaurant) {
-    throw new Error("Invalid restaurant or credentials");
+  if (!restaurant || !restaurant.isActive) {
+    throw new Error("Invalid restaurant or inactive account");
   }
 
   const user = await User.findOne({
@@ -57,21 +43,17 @@ export const loginUser = async (
     email: email.toLowerCase().trim(),
   }).select("+password +refreshTokenHash");
 
-  if (!user) {
-    throw new Error("Invalid restaurant or credentials");
+  if (!user || !user.isActive) {
+    throw new Error("Invalid email or password");
   }
 
-  const isPasswordValid = await bcrypt.compare(
+  const passwordValid = await bcrypt.compare(
     password,
     user.password
   );
 
-  if (!isPasswordValid) {
-    throw new Error("Invalid restaurant or credentials");
-  }
-
-  if (!user.isActive) {
-    throw new Error("Your account is inactive");
+  if (!passwordValid) {
+    throw new Error("Invalid email or password");
   }
 
   const accessToken = generateAccessToken(user);
@@ -83,20 +65,19 @@ export const loginUser = async (
   await user.save();
 
   return {
+    accessToken,
+    refreshToken,
     user: {
       id: user._id,
       name: user.name,
       email: user.email,
       role: user.role,
       restaurantId: user.restaurantId,
-      restaurantName: restaurant.name,
     },
-    accessToken,
-    refreshToken,
   };
 };
 
-// REFRESH ACCESS TOKEN
+// REFRESH TOKEN
 export const refreshUserToken = async (token) => {
   if (!token) {
     throw new Error("Refresh token is required");
@@ -128,12 +109,9 @@ export const refreshUserToken = async (token) => {
     throw new Error("Session is no longer valid");
   }
 
-  const matches = compareTokenHashes(
-    token,
-    user.refreshTokenHash
-  );
+  const oldHash = user.refreshTokenHash;
 
-  if (!matches) {
+  if (!compareTokenHashes(token, oldHash)) {
     throw new Error("Session is no longer valid");
   }
 
@@ -147,10 +125,27 @@ export const refreshUserToken = async (token) => {
 
   const newAccessToken = generateAccessToken(user);
   const newRefreshToken = generateRefreshToken(user);
+  const newHash = hashToken(newRefreshToken);
 
-  user.refreshTokenHash = hashToken(newRefreshToken);
+  const updatedUser = await User.findOneAndUpdate(
+    {
+      _id: user._id,
+      refreshTokenHash: oldHash,
+      isActive: true,
+    },
+    {
+      $set: {
+        refreshTokenHash: newHash,
+      },
+    },
+    { new: true }
+  );
 
-  await user.save();
+  if (!updatedUser) {
+    throw new Error(
+      "Session was refreshed elsewhere. Please retry."
+    );
+  }
 
   return {
     accessToken: newAccessToken,
@@ -158,35 +153,30 @@ export const refreshUserToken = async (token) => {
   };
 };
 
-// LOGOUT USER
+// LOGOUT
 export const logoutUser = async (token) => {
   if (!token) return;
 
+  let decoded;
+
   try {
-    const decoded = jwt.verify(
+    decoded = jwt.verify(
       token,
       process.env.JWT_REFRESH_SECRET
     );
-
-    if (
-      decoded.tokenType !== "refresh" ||
-      !decoded.id
-    ) {
-      return;
-    }
-
-    await User.findOneAndUpdate(
-      {
-        _id: decoded.id,
-        refreshTokenHash: hashToken(token),
-      },
-      {
-        $set: {
-          refreshTokenHash: null,
-        },
-      }
-    );
   } catch {
-    // Invalid or expired refresh tokens cannot be reused.
+    return;
+  }
+
+  if (!decoded?.id) return;
+
+  const user = await User.findById(decoded.id)
+    .select("+refreshTokenHash");
+
+  if (!user || !user.refreshTokenHash) return;
+
+  if (compareTokenHashes(token, user.refreshTokenHash)) {
+    user.refreshTokenHash = undefined;
+    await user.save();
   }
 };

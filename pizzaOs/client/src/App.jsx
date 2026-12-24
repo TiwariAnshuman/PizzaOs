@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/auth/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
+import Staff from "./pages/dashboard/Staff";
+
 import DashboardLayout from "./layouts/DashboardLayout";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -19,7 +21,16 @@ function App() {
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
+
+          {/* Staff Management */}
+          <Route
+            path="/dashboard/staff"
+            element={<Staff />}
+          />
         </Route>
       </Route>
 
@@ -29,6 +40,7 @@ function App() {
         element={<Navigate to="/dashboard" replace />}
       />
 
+      {/* Unknown routes */}
       <Route
         path="*"
         element={<Navigate to="/dashboard" replace />}

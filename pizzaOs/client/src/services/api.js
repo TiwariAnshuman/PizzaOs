@@ -4,17 +4,19 @@ import axios from "axios";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-// Access token stays in memory.
 let accessToken = null;
 let refreshPromise = null;
+let authVersion = 0;
 
 export const setAccessToken = (token) => {
+  authVersion += 1;
   accessToken = token;
 };
 
 export const getAccessToken = () => accessToken;
 
 export const clearAccessToken = () => {
+  authVersion += 1;
   accessToken = null;
 };
 
@@ -27,10 +29,10 @@ const api = axios.create({
   timeout: 15000,
 });
 
-// Attach access token to requests.
 api.interceptors.request.use(
   (config) => {
     if (accessToken) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
@@ -39,16 +41,24 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Refresh access token using the HTTP-only refresh cookie.
 const refreshAccessToken = async () => {
   if (!refreshPromise) {
+    const requestVersion = authVersion;
+
     refreshPromise = axios
       .post(
         `${API_BASE_URL}/auth/refresh`,
         {},
-        { withCredentials: true, timeout: 15000 }
+        {
+          withCredentials: true,
+          timeout: 15000,
+        }
       )
       .then((response) => {
+        if (requestVersion !== authVersion) {
+          throw new Error("Authentication state changed");
+        }
+
         const newToken = response.data.accessToken;
 
         if (!newToken) {
@@ -56,6 +66,7 @@ const refreshAccessToken = async () => {
         }
 
         setAccessToken(newToken);
+
         return newToken;
       })
       .finally(() => {
@@ -66,7 +77,6 @@ const refreshAccessToken = async () => {
   return refreshPromise;
 };
 
-// Automatically retry an expired access-token request once.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -97,10 +107,17 @@ api.interceptors.response.use(
 
       return api(originalRequest);
     } catch (refreshError) {
-      clearAccessToken();
+      // Only expire the session when the server confirms
+      // that the refresh session is invalid.
+      if (
+        refreshError.response?.status === 401 ||
+        refreshError.response?.status === 403
+      ) {
+        clearAccessToken();
 
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("auth:session-expired"));
+        window.dispatchEvent(
+          new Event("auth:session-expired")
+        );
       }
 
       return Promise.reject(refreshError);

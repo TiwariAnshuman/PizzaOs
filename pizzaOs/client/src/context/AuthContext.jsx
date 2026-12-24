@@ -16,14 +16,13 @@ import {
 
 const AuthContext = createContext(null);
 
-// Share session restoration between simultaneous calls.
 let sessionRestorePromise = null;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
 
-  // Restore an existing session.
   const restoreSession = useCallback(async () => {
     if (sessionRestorePromise) {
       return sessionRestorePromise;
@@ -46,11 +45,20 @@ export const AuthProvider = ({ children }) => {
         }
 
         setUser(meResponse.user);
+        setSessionError("");
 
         return meResponse.user;
       } catch (error) {
         clearAccessToken();
         setUser(null);
+
+        if (!error.response) {
+          setSessionError(
+            "Unable to verify your session. Check your internet connection or server status."
+          );
+        } else {
+          setSessionError("");
+        }
 
         return null;
       } finally {
@@ -65,13 +73,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  // Restore session on application startup.
   useEffect(() => {
     restoreSession();
 
     const handleSessionExpired = () => {
       clearAccessToken();
       setUser(null);
+      setSessionError("");
       setLoading(false);
     };
 
@@ -88,7 +96,6 @@ export const AuthProvider = ({ children }) => {
     };
   }, [restoreSession]);
 
-  // Login user.
   const login = async (credentials) => {
     const response = await authService.login(credentials);
 
@@ -98,15 +105,16 @@ export const AuthProvider = ({ children }) => {
 
     setAccessToken(response.accessToken);
     setUser(response.user);
+    setSessionError("");
 
     return response.user;
   };
 
-  // Logout user.
   const logout = async () => {
-    // Clear local authentication immediately.
+    // Invalidate in-flight refresh responses immediately.
     clearAccessToken();
     setUser(null);
+    setSessionError("");
 
     try {
       await authService.logout();
@@ -118,6 +126,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     loading,
+    sessionError,
     isAuthenticated: Boolean(user),
     login,
     logout,
@@ -131,7 +140,6 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Custom authentication hook.
 export const useAuth = () => {
   const context = useContext(AuthContext);
 
