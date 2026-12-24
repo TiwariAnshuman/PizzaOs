@@ -12,6 +12,7 @@ import {
   Plus,
   CheckCircle,
   Pencil,
+  Power,
 } from "lucide-react";
 
 import staffService from "../../services/staffService";
@@ -45,7 +46,7 @@ const Staff = () => {
 
   const limit = 10;
 
-  // Modal state
+  // Add/Edit modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("create");
   const [editingStaffId, setEditingStaffId] = useState(null);
@@ -54,7 +55,11 @@ const Staff = () => {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch staff members
+  // Activate/Deactivate state
+  const [selectedStaff, setSelectedStaff] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+
+  // Fetch staff
   const fetchStaff = useCallback(
     async (overrides = {}) => {
       try {
@@ -165,7 +170,7 @@ const Staff = () => {
     setIsModalOpen(true);
   };
 
-  // Close modal
+  // Close form modal
   const closeModal = () => {
     if (submitting) return;
 
@@ -176,7 +181,7 @@ const Staff = () => {
     setFormError("");
   };
 
-  // Validate shared form fields
+  // Validate form
   const validateForm = () => {
     const name = formData.name.trim();
     const email = formData.email.trim().toLowerCase();
@@ -196,7 +201,7 @@ const Staff = () => {
     return "";
   };
 
-  // Create staff member
+  // Create staff
   const handleCreateStaff = async () => {
     const validationError = validateForm();
 
@@ -206,9 +211,7 @@ const Staff = () => {
     }
 
     const name = formData.name.trim();
-    const email = formData.email.trim().toLowerCase();
     const password = formData.password;
-    const phone = formData.phone.trim();
 
     if (password.length < 8) {
       setFormError("Password must contain at least 8 characters.");
@@ -222,10 +225,10 @@ const Staff = () => {
 
       await staffService.createStaff({
         name,
-        email,
+        email: formData.email.trim().toLowerCase(),
         password,
         role: formData.role,
-        phone,
+        phone: formData.phone.trim(),
       });
 
       setIsModalOpen(false);
@@ -256,7 +259,7 @@ const Staff = () => {
     }
   };
 
-  // Update staff member
+  // Update staff
   const handleUpdateStaff = async () => {
     if (!editingStaffId) {
       setFormError("Staff member ID is missing.");
@@ -271,8 +274,6 @@ const Staff = () => {
     }
 
     const name = formData.name.trim();
-    const email = formData.email.trim().toLowerCase();
-    const phone = formData.phone.trim();
 
     try {
       setSubmitting(true);
@@ -281,8 +282,8 @@ const Staff = () => {
 
       await staffService.updateStaff(editingStaffId, {
         name,
-        email,
-        phone,
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim(),
         role: formData.role,
       });
 
@@ -304,7 +305,7 @@ const Staff = () => {
     }
   };
 
-  // Form submit handler
+  // Form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -312,6 +313,55 @@ const Staff = () => {
       await handleUpdateStaff();
     } else {
       await handleCreateStaff();
+    }
+  };
+
+  // Open status confirmation
+  const openStatusConfirmation = (member) => {
+    if (!member?._id || member.role === "admin") return;
+
+    setSelectedStaff(member);
+  };
+
+  // Close status confirmation
+  const closeStatusConfirmation = () => {
+    if (statusLoading) return;
+    setSelectedStaff(null);
+  };
+
+  // Activate / Deactivate staff
+  const handleStatusToggle = async () => {
+    if (!selectedStaff || statusLoading) return;
+
+    const member = selectedStaff;
+    const newStatus = !member.isActive;
+
+    try {
+      setStatusLoading(true);
+      setError("");
+      setSuccess("");
+
+      await staffService.updateStaffStatus(
+        member._id,
+        newStatus
+      );
+
+      setSelectedStaff(null);
+
+      setSuccess(
+        `${member.name} has been ${
+          newStatus ? "activated" : "deactivated"
+        } successfully.`
+      );
+
+      await fetchStaff();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to update staff status. Please try again."
+      );
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -329,14 +379,12 @@ const Staff = () => {
 
   return (
     <div className="space-y-6">
-
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             Staff Management
           </h1>
-
           <p className="mt-1 text-sm text-gray-500">
             Manage your restaurant team and employee accounts.
           </p>
@@ -378,10 +426,7 @@ const Staff = () => {
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">
-              Total Staff Members
-            </p>
-
+            <p className="text-sm text-gray-500">Total Staff Members</p>
             <h2 className="text-2xl font-bold text-gray-900">
               {loading ? "..." : pagination.total}
             </h2>
@@ -392,8 +437,6 @@ const Staff = () => {
       {/* Search and Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-
-          {/* Search */}
           <div className="relative">
             <Search
               size={18}
@@ -409,7 +452,6 @@ const Staff = () => {
             />
           </div>
 
-          {/* Role Filter */}
           <select
             value={role}
             onChange={(e) => handleRoleChange(e.target.value)}
@@ -421,7 +463,6 @@ const Staff = () => {
             <option value="kitchen">Kitchen</option>
           </select>
 
-          {/* Status Filter */}
           <select
             value={status}
             onChange={(e) => handleStatusChange(e.target.value)}
@@ -464,14 +505,11 @@ const Staff = () => {
 
       {/* Staff Table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-
-        {/* Table Header */}
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
           <div>
             <h2 className="font-semibold text-gray-900">
               Team Members
             </h2>
-
             <p className="mt-1 text-xs text-gray-500">
               Employee accounts registered in your restaurant.
             </p>
@@ -491,10 +529,8 @@ const Staff = () => {
           </button>
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
-
+          <table className="w-full min-w-[950px] text-left">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-5 py-4 font-semibold">Employee</th>
@@ -502,32 +538,26 @@ const Staff = () => {
                 <th className="px-5 py-4 font-semibold">Phone</th>
                 <th className="px-5 py-4 font-semibold">Status</th>
                 <th className="px-5 py-4 font-semibold">Joined</th>
-                <th className="px-5 py-4 text-right font-semibold">Actions</th>
+                <th className="px-5 py-4 text-right font-semibold">
+                  Actions
+                </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td
-                    colSpan="6"
-                    className="px-5 py-12 text-center text-sm text-gray-500"
-                  >
+                  <td colSpan="6" className="px-5 py-12 text-center text-sm text-gray-500">
                     Loading staff members...
                   </td>
                 </tr>
               ) : staff.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="px-5 py-12 text-center">
-                    <Users
-                      className="mx-auto mb-3 text-gray-300"
-                      size={32}
-                    />
-
+                    <Users className="mx-auto mb-3 text-gray-300" size={32} />
                     <p className="font-medium text-gray-700">
                       No staff members found
                     </p>
-
                     <p className="mt-1 text-sm text-gray-500">
                       Try changing your search or filters.
                     </p>
@@ -539,7 +569,6 @@ const Staff = () => {
                     key={member._id}
                     className="transition hover:bg-gray-50"
                   >
-                    {/* Employee */}
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 font-semibold text-orange-700">
@@ -550,7 +579,6 @@ const Staff = () => {
                           <p className="font-medium text-gray-900">
                             {member.name}
                           </p>
-
                           <p className="text-sm text-gray-500">
                             {member.email}
                           </p>
@@ -558,7 +586,6 @@ const Staff = () => {
                       </div>
                     </td>
 
-                    {/* Role */}
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${getRoleStyle(member.role)}`}
@@ -567,12 +594,10 @@ const Staff = () => {
                       </span>
                     </td>
 
-                    {/* Phone */}
                     <td className="px-5 py-4 text-sm text-gray-600">
                       {member.phone || "—"}
                     </td>
 
-                    {/* Status */}
                     <td className="px-5 py-4">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -588,12 +613,10 @@ const Staff = () => {
                               : "bg-red-600"
                           }`}
                         />
-
                         {member.isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
 
-                    {/* Joined */}
                     <td className="px-5 py-4 text-sm text-gray-500">
                       {member.createdAt
                         ? new Date(member.createdAt).toLocaleDateString("en-IN")
@@ -601,17 +624,35 @@ const Staff = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4">
                       {member.role !== "admin" && (
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(member)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600"
-                          aria-label={`Edit ${member.name}`}
-                        >
-                          <Pencil size={15} />
-                          Edit
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(member)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600"
+                            aria-label={`Edit ${member.name}`}
+                          >
+                            <Pencil size={14} />
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openStatusConfirmation(member)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                              member.isActive
+                                ? "bg-red-50 text-red-600 hover:bg-red-100"
+                                : "bg-green-50 text-green-700 hover:bg-green-100"
+                            }`}
+                            aria-label={`${
+                              member.isActive ? "Deactivate" : "Activate"
+                            } ${member.name}`}
+                          >
+                            <Power size={14} />
+                            {member.isActive ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -653,19 +694,15 @@ const Staff = () => {
         </div>
       </div>
 
-      {/* Add / Edit Staff Modal */}
+      {/* Add / Edit Modal */}
       {isModalOpen && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              closeModal();
-            }
+            if (e.target === e.currentTarget) closeModal();
           }}
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
-
-            {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
@@ -673,7 +710,6 @@ const Staff = () => {
                     ? "Edit Staff Member"
                     : "Add Staff Member"}
                 </h2>
-
                 <p className="mt-1 text-sm text-gray-500">
                   {modalMode === "edit"
                     ? "Update this employee's information."
@@ -692,18 +728,11 @@ const Staff = () => {
               </button>
             </div>
 
-            {/* Modal Form */}
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-5 p-6"
-            >
-
-              {/* Name */}
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Full Name *
                 </label>
-
                 <input
                   type="text"
                   name="name"
@@ -718,12 +747,10 @@ const Staff = () => {
                 />
               </div>
 
-              {/* Email */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Email Address *
                 </label>
-
                 <input
                   type="email"
                   name="email"
@@ -735,13 +762,11 @@ const Staff = () => {
                 />
               </div>
 
-              {/* Password - Create mode only */}
               {modalMode === "create" && (
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
                     Temporary Password *
                   </label>
-
                   <input
                     type="password"
                     name="password"
@@ -753,19 +778,16 @@ const Staff = () => {
                     autoComplete="new-password"
                     className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
-
                   <p className="mt-1.5 text-xs text-gray-400">
                     The employee can use this password to log in.
                   </p>
                 </div>
               )}
 
-              {/* Phone */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Phone Number
                 </label>
-
                 <input
                   type="tel"
                   name="phone"
@@ -776,12 +798,10 @@ const Staff = () => {
                 />
               </div>
 
-              {/* Role */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Staff Role *
                 </label>
-
                 <select
                   name="role"
                   value={formData.role}
@@ -793,25 +813,18 @@ const Staff = () => {
                   <option value="cashier">Cashier</option>
                   <option value="kitchen">Kitchen</option>
                 </select>
-
                 <p className="mt-1.5 text-xs text-gray-400">
                   Permissions depend on the selected role.
                 </p>
               </div>
 
-              {/* Form Error */}
               {formError && (
                 <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  <AlertCircle
-                    size={18}
-                    className="mt-0.5 shrink-0"
-                  />
-
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" />
                   <p>{formError}</p>
                 </div>
               )}
 
-              {/* Form Actions */}
               <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
@@ -829,10 +842,7 @@ const Staff = () => {
                 >
                   {submitting ? (
                     <>
-                      <RefreshCw
-                        size={16}
-                        className="animate-spin"
-                      />
+                      <RefreshCw size={16} className="animate-spin" />
                       {modalMode === "edit" ? "Saving..." : "Creating..."}
                     </>
                   ) : (
@@ -842,7 +852,6 @@ const Staff = () => {
                       ) : (
                         <Plus size={17} />
                       )}
-
                       {modalMode === "edit"
                         ? "Save Changes"
                         : "Create Staff"}
@@ -851,6 +860,99 @@ const Staff = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Activate / Deactivate Confirmation */}
+      {selectedStaff && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              closeStatusConfirmation();
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="status-dialog-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <div
+                className={`rounded-xl p-3 ${
+                  selectedStaff.isActive
+                    ? "bg-red-100 text-red-600"
+                    : "bg-green-100 text-green-600"
+                }`}
+              >
+                <Power size={22} />
+              </div>
+
+              <button
+                type="button"
+                onClick={closeStatusConfirmation}
+                disabled={statusLoading}
+                aria-label="Close confirmation"
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <h2
+              id="status-dialog-title"
+              className="text-xl font-bold text-gray-900"
+            >
+              {selectedStaff.isActive
+                ? "Deactivate Staff Member?"
+                : "Activate Staff Member?"}
+            </h2>
+
+            <p className="mt-2 text-sm text-gray-500">
+              Are you sure you want to{" "}
+              {selectedStaff.isActive ? "deactivate" : "activate"}{" "}
+              <strong className="text-gray-800">
+                {selectedStaff.name}
+              </strong>
+              ?
+            </p>
+
+            <p className="mt-3 text-sm text-gray-500">
+              {selectedStaff.isActive
+                ? "This employee will no longer be able to log in after their current access token expires."
+                : "This employee will be able to log in again."}
+            </p>
+
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closeStatusConfirmation}
+                disabled={statusLoading}
+                className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleStatusToggle}
+                disabled={statusLoading}
+                className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+                  selectedStaff.isActive
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-green-600 hover:bg-green-700"
+                }`}
+              >
+                {statusLoading
+                  ? "Updating..."
+                  : selectedStaff.isActive
+                    ? "Yes, Deactivate"
+                    : "Yes, Activate"}
+              </button>
+            </div>
           </div>
         </div>
       )}

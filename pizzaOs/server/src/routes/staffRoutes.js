@@ -18,37 +18,38 @@ const router = express.Router();
 // All staff routes require authentication.
 router.use(protect);
 
-// View staff
+// Get all staff members
 router.get(
   "/",
   authorize(PERMISSIONS.USERS_VIEW),
   getStaff
 );
 
+// Get one staff member
 router.get(
   "/:id",
   authorize(PERMISSIONS.USERS_VIEW),
   getStaffMember
 );
 
-// Create staff
+// Create staff member
 router.post(
   "/",
   authorize(PERMISSIONS.USERS_CREATE),
   createStaffMember
 );
 
-// Update staff details
+// Update staff member
 router.patch(
   "/:id",
   authorize(PERMISSIONS.USERS_UPDATE),
   editStaffMember
 );
 
-// Activate / deactivate staff
+// Activate or deactivate staff member
 router.patch(
   "/:id/status",
-  authorize(PERMISSIONS.USERS_DELETE),
+  authorize(PERMISSIONS.USERS_UPDATE),
   changeStaffStatus
 );
 
