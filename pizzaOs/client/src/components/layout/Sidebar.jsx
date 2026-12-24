@@ -11,6 +11,7 @@ import {
   Settings,
   Tag,
   Pizza,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 
@@ -62,6 +63,11 @@ const navigation = [
         name: "Categories",
         path: "/menu/categories",
         icon: Tag,
+      },
+      {
+        name: "Menu Items",
+        path: "/menu/items",
+        icon: UtensilsCrossed,
       },
       {
         name: "Customers",

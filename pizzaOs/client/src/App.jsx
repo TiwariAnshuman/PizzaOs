@@ -5,6 +5,7 @@ import Login from "./pages/auth/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Staff from "./pages/dashboard/Staff";
 import Categories from "./pages/dashboard/Categories";
+import MenuItems from "./pages/dashboard/MenuItems";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -37,6 +38,12 @@ function App() {
           <Route
             path="/menu/categories"
             element={<Categories />}
+          />
+
+          {/* Menu Items */}
+          <Route
+            path="/menu/items"
+            element={<MenuItems />}
           />
         </Route>
       </Route>
