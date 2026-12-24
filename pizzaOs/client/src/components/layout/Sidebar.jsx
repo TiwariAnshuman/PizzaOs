@@ -9,6 +9,7 @@ import {
   Users,
   BarChart3,
   Settings,
+  Tag,
   Pizza,
   X,
 } from "lucide-react";
@@ -56,6 +57,11 @@ const navigation = [
         name: "Staff",
         path: "/dashboard/staff",
         icon: Users,
+      },
+      {
+        name: "Categories",
+        path: "/menu/categories",
+        icon: Tag,
       },
       {
         name: "Customers",

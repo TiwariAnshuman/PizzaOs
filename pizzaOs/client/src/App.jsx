@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/auth/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Staff from "./pages/dashboard/Staff";
+import Categories from "./pages/dashboard/Categories";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -30,6 +31,12 @@ function App() {
           <Route
             path="/dashboard/staff"
             element={<Staff />}
+          />
+
+          {/* Menu Categories */}
+          <Route
+            path="/menu/categories"
+            element={<Categories />}
           />
         </Route>
       </Route>

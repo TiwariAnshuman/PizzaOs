@@ -12,6 +12,7 @@ import authRoutes from "./src/routes/authRoutes.js";
 import notFound from "./src/middleware/notFoundMiddleware.js";
 import errorHandler from "./src/middleware/errorMiddleware.js";
 import staffRoutes from "./src/routes/staffRoutes.js";
+import categoryRoutes from "./src/routes/categoryRoutes.js";
 
 dotenv.config();
 
@@ -44,6 +45,7 @@ app.use(cookieParser());
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
+app.use("/api/menu/categories", categoryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
