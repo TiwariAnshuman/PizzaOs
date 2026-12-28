@@ -71,7 +71,7 @@ const navigation = [
     items: [
       {
         name: "Staff",
-        path: "/staff",
+        path: "/dashboard/staff",
         icon: Users,
       },
       {

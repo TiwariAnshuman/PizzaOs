@@ -1,0 +1,42 @@
+export const ORDER_TYPES = {
+  DINE_IN: "DINE_IN",
+  TAKEAWAY: "TAKEAWAY",
+  DELIVERY: "DELIVERY",
+};
+
+export const ORDER_STATUSES = {
+  PENDING: "PENDING",
+  CONFIRMED: "CONFIRMED",
+  PREPARING: "PREPARING",
+  READY: "READY",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+};
+
+export const ORDER_STATUS_VALUES = Object.values(ORDER_STATUSES);
+
+// Valid status transitions. Terminal states (COMPLETED, CANCELLED) have no outgoing transitions.
+export const ORDER_STATUS_TRANSITIONS = {
+  [ORDER_STATUSES.PENDING]: [ORDER_STATUSES.CONFIRMED, ORDER_STATUSES.CANCELLED],
+  [ORDER_STATUSES.CONFIRMED]: [ORDER_STATUSES.PREPARING, ORDER_STATUSES.CANCELLED],
+  [ORDER_STATUSES.PREPARING]: [ORDER_STATUSES.READY],
+  [ORDER_STATUSES.READY]: [ORDER_STATUSES.COMPLETED],
+  [ORDER_STATUSES.COMPLETED]: [],
+  [ORDER_STATUSES.CANCELLED]: [],
+};
+
+// Dedicated timestamp field recorded when a status transition succeeds.
+// PENDING has no dedicated field (createdAt covers creation).
+export const ORDER_STATUS_TIMESTAMP_FIELD = {
+  [ORDER_STATUSES.CONFIRMED]: "confirmedAt",
+  [ORDER_STATUSES.PREPARING]: "preparingAt",
+  [ORDER_STATUSES.READY]: "readyAt",
+  [ORDER_STATUSES.COMPLETED]: "completedAt",
+  [ORDER_STATUSES.CANCELLED]: "cancelledAt",
+};
+
+export const ORDER_TYPE_VALUES = Object.values(ORDER_TYPES);
+
+export const ORDER_NUMBER_PREFIX = "ORD";
+
+export const ORDER_NUMBER_PADDING = 6;

@@ -7,6 +7,8 @@ import Staff from "./pages/dashboard/Staff";
 import Categories from "./pages/dashboard/Categories";
 import MenuItems from "./pages/dashboard/MenuItems";
 import Customizations from "./pages/dashboard/Customizations";
+import Orders from "./pages/dashboard/Orders";
+import OrderCreation from "./pages/dashboard/OrderCreation";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -33,6 +35,22 @@ function App() {
           <Route
             path="/dashboard/staff"
             element={<Staff />}
+          />
+
+          {/* Orders */}
+          <Route
+            path="/orders"
+            element={<Orders />}
+          />
+
+          <Route
+            path="/orders/new"
+            element={<OrderCreation />}
+          />
+
+          <Route
+            path="/dashboard/orders/new"
+            element={<OrderCreation />}
           />
 
           {/* Menu Categories */}
