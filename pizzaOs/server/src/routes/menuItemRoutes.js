@@ -13,6 +13,16 @@ import {
   updateMenuItemStatus,
 } from "../controllers/menuItemController.js";
 
+import {
+  getCustomizationGroups,
+  getCustomizationGroup,
+  createCustomizationGroup,
+  updateCustomizationGroup,
+  deleteCustomizationGroup,
+  updateCustomizationGroupStatus,
+  updateCustomizationOptionStatus,
+} from "../controllers/customizationController.js";
+
 const router = express.Router();
 
 // All menu item routes require authentication.
@@ -58,6 +68,57 @@ router.patch(
   "/:id/status",
   authorize(PERMISSIONS.MENU_UPDATE),
   updateMenuItemStatus
+);
+
+// Customization group routes (nested under menu items)
+
+// Get all customization groups for a menu item
+router.get(
+  "/:itemId/customizations",
+  authorize(PERMISSIONS.MENU_VIEW),
+  getCustomizationGroups
+);
+
+// Create a customization group
+router.post(
+  "/:itemId/customizations",
+  authorize(PERMISSIONS.MENU_UPDATE),
+  createCustomizationGroup
+);
+
+// Get one customization group
+router.get(
+  "/:itemId/customizations/:groupId",
+  authorize(PERMISSIONS.MENU_VIEW),
+  getCustomizationGroup
+);
+
+// Update a customization group
+router.patch(
+  "/:itemId/customizations/:groupId",
+  authorize(PERMISSIONS.MENU_UPDATE),
+  updateCustomizationGroup
+);
+
+// Delete a customization group
+router.delete(
+  "/:itemId/customizations/:groupId",
+  authorize(PERMISSIONS.MENU_UPDATE),
+  deleteCustomizationGroup
+);
+
+// Update customization group status
+router.patch(
+  "/:itemId/customizations/:groupId/status",
+  authorize(PERMISSIONS.MENU_UPDATE),
+  updateCustomizationGroupStatus
+);
+
+// Update customization option status
+router.patch(
+  "/:itemId/customizations/:groupId/options/:optionId/status",
+  authorize(PERMISSIONS.MENU_UPDATE),
+  updateCustomizationOptionStatus
 );
 
 export default router;

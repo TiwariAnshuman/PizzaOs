@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   SearchX,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Power,
   Image as ImageIcon,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import menuItemService from "../../services/menuItemService";
@@ -45,6 +47,7 @@ const foodTypeColors = {
 };
 
 const MenuItems = () => {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -95,13 +98,14 @@ const MenuItems = () => {
 
   // Fetch categories for filter and form
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setCategories(response.categories || []);
-      } catch {
-        // Silently fail; categories will be empty
-      }
-    };
+  const fetchCategories = async () => {
+    try {
+      const response = await categoryService.getCategories();
+      setCategories(response.categories || []);
+    } catch {
+      // Silently fail; categories will be empty
+    }
+  };
 
     fetchCategories();
   }, []);
@@ -200,6 +204,10 @@ const MenuItems = () => {
     setSearch("");
     setDebouncedSearch("");
     setPage(1);
+  };
+
+  const navigateToCustomizations = (itemId) => {
+    navigate(`/menu/items/${itemId}/customizations`);
   };
 
   const hasActiveSearch = Boolean(debouncedSearch);
@@ -1064,6 +1072,16 @@ const MenuItems = () => {
                         >
                           <Power size={14} />
                           {item.isActive ? "Deactivate" : "Activate"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => navigateToCustomizations(item._id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                          aria-label={`Manage customizations for ${item.name}`}
+                        >
+                          <SlidersHorizontal size={14} />
+                          Customize
                         </button>
                       </div>
                     </td>

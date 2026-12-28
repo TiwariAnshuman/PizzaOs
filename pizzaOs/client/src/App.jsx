@@ -6,6 +6,7 @@ import Dashboard from "./pages/dashboard/Dashboard";
 import Staff from "./pages/dashboard/Staff";
 import Categories from "./pages/dashboard/Categories";
 import MenuItems from "./pages/dashboard/MenuItems";
+import Customizations from "./pages/dashboard/Customizations";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -44,6 +45,12 @@ function App() {
           <Route
             path="/menu/items"
             element={<MenuItems />}
+          />
+
+          {/* Customization Options (nested under menu item) */}
+          <Route
+            path="/menu/items/:itemId/customizations"
+            element={<Customizations />}
           />
         </Route>
       </Route>

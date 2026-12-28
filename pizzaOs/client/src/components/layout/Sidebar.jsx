@@ -9,10 +9,10 @@ import {
   Users,
   BarChart3,
   Settings,
-  Tag,
   Pizza,
-  UtensilsCrossed,
   X,
+  FolderOpen,
+  UtensilsCrossed,
 } from "lucide-react";
 
 const navigation = [
@@ -52,22 +52,27 @@ const navigation = [
     ],
   },
   {
-    title: "MANAGEMENT",
+    title: "MENU",
     items: [
-      {
-        name: "Staff",
-        path: "/dashboard/staff",
-        icon: Users,
-      },
       {
         name: "Categories",
         path: "/menu/categories",
-        icon: Tag,
+        icon: FolderOpen,
       },
       {
         name: "Menu Items",
         path: "/menu/items",
         icon: UtensilsCrossed,
+      },
+    ],
+  },
+  {
+    title: "MANAGEMENT",
+    items: [
+      {
+        name: "Staff",
+        path: "/staff",
+        icon: Users,
       },
       {
         name: "Customers",

@@ -1,5 +1,86 @@
 import mongoose from "mongoose";
 
+const customizationOptionSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Option name is required"],
+      trim: true,
+      maxlength: 100,
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+    additionalPrice: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    isAvailable: {
+      type: Boolean,
+      default: true,
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
+    },
+    sortOrder: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { _id: true }
+);
+
+const customizationGroupSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Group name is required"],
+      trim: true,
+      maxlength: 100,
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+    selectionType: {
+      type: String,
+      enum: ["single", "multiple"],
+      default: "single",
+    },
+    isRequired: {
+      type: Boolean,
+      default: false,
+    },
+    minSelections: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    maxSelections: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    sortOrder: {
+      type: Number,
+      default: 0,
+    },
+    options: [customizationOptionSchema],
+  },
+  { _id: true }
+);
+
 const menuItemSchema = new mongoose.Schema(
   {
     restaurantId: {
@@ -81,6 +162,8 @@ const menuItemSchema = new mongoose.Schema(
       default: true,
       index: true,
     },
+
+    customizationGroups: [customizationGroupSchema],
   },
   {
     timestamps: true,
