@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Loader2,
   MapPin,
+  Mail,
   Phone,
   RefreshCw,
   User,
@@ -247,6 +248,13 @@ const OrderDetailsModal = ({
                         {maskPhone(order.customerPhone)}
                       </p>
 
+                      {order.customerEmail && (
+                        <p className="flex items-center gap-2 text-gray-600">
+                          <Mail size={16} className="shrink-0 text-gray-400" />
+                          {order.customerEmail}
+                        </p>
+                      )}
+
                       {order.orderType === "DELIVERY" &&
                         order.deliveryAddress && (
                           <p className="flex items-start gap-2 text-gray-600">
@@ -258,9 +266,13 @@ const OrderDetailsModal = ({
                           </p>
                         )}
 
-                      {order.createdBy?.name && (
+                      {order.createdBy?.name ? (
                         <p className="text-xs text-gray-500">
                           Created by {order.createdBy.name}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-gray-500">
+                          Placed via customer portal
                         </p>
                       )}
                     </div>

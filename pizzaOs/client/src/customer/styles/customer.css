@@ -1,0 +1,20 @@
+@keyframes customer-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.customer-fade-in {
+  animation: customer-fade-in 300ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-fade-in {
+    animation: none;
+  }
+}

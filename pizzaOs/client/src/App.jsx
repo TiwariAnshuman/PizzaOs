@@ -12,6 +12,17 @@ import OrderCreation from "./pages/dashboard/OrderCreation";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
+import CustomerLayout from "./customer/layouts/CustomerLayout";
+import HomePage from "./customer/pages/HomePage";
+import MenuPage from "./customer/pages/MenuPage";
+import ProductDetailsPage from "./customer/pages/ProductDetailsPage";
+import CartPage from "./customer/pages/CartPage";
+import CheckoutPage from "./customer/pages/CheckoutPage";
+import OrderConfirmationPage from "./customer/pages/OrderConfirmationPage";
+import NotFoundPage from "./customer/pages/NotFoundPage";
+
+import { CartProvider } from "./customer/context/CartContext";
+
 import ProtectedRoute from "./routes/ProtectedRoute";
 import GuestRoute from "./routes/GuestRoute";
 
@@ -53,6 +64,12 @@ function App() {
             element={<OrderCreation />}
           />
 
+          {/* POS alias for order creation */}
+          <Route
+            path="/pos"
+            element={<Navigate to="/orders/new" replace />}
+          />
+
           {/* Menu Categories */}
           <Route
             path="/menu/categories"
@@ -71,6 +88,17 @@ function App() {
             element={<Customizations />}
           />
         </Route>
+      </Route>
+
+      {/* Customer portal */}
+      <Route path="/order" element={<CartProvider><CustomerLayout /></CartProvider>}>
+        <Route index element={<HomePage />} />
+        <Route path="menu" element={<MenuPage />} />
+        <Route path="menu/:itemId" element={<ProductDetailsPage />} />
+        <Route path="cart" element={<CartPage />} />
+<Route path="checkout" element={<CheckoutPage />} />
+<Route path="confirmation/:orderNumber" element={<OrderConfirmationPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Default route */}

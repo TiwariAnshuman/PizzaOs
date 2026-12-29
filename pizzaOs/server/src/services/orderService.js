@@ -646,6 +646,7 @@ export const createOrder = async (restaurantId, createdBy, data = {}) => {
     subtotal,
     discountAmount: discount,
     taxAmount,
+    taxRate,
     deliveryCharge: delivery,
     totalAmount,
     currency: "INR",
@@ -663,3 +664,121 @@ export const createOrder = async (restaurantId, createdBy, data = {}) => {
 
   return order;
 };
+// CREATE CUSTOMER ORDER (unauthenticated, public)
+export const createCustomerOrder = async (restaurant, data = {}) => {
+  if (!restaurant || !restaurant._id) {
+    throw createError("Invalid restaurant context", 400);
+  }
+
+  const {
+    customer,
+    fulfillmentType,
+    deliveryAddress,
+    specialInstructions,
+    items,
+  } = data;
+
+  const orderType = fulfillmentType;
+  if (!orderType || !ORDER_TYPE_VALUES.includes(orderType)) {
+    throw createError("Invalid fulfillment type. Allowed: " + ORDER_TYPE_VALUES.join(", "), 400);
+  }
+
+  const customerObj = customer && typeof customer === "object" ? customer : {};
+  const customerName = customerObj.name != null ? String(customerObj.name).trim() : null;
+  if (!customerName) {
+    throw createError("Customer name is required", 400);
+  }
+
+  const customerPhone = customerObj.phone != null ? String(customerObj.phone).trim() : null;
+  if (!customerPhone || !/^[6-9]\d{9}$/.test(customerPhone)) {
+    throw createError("Invalid customer phone. Provide a 10-digit Indian mobile number.", 400);
+  }
+
+  const customerEmail = customerObj.email != null ? String(customerObj.email).trim() : null;
+  if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    throw createError("Invalid email format", 400);
+  }
+
+  const deliveryAddressValue = deliveryAddress != null ? String(deliveryAddress).trim() : null;
+  const customerSpecialInstructions = specialInstructions != null ? String(specialInstructions).trim() || null : null;
+
+  if (orderType === ORDER_TYPES.DELIVERY) {
+    if (!deliveryAddressValue) {
+      throw createError("Delivery address is required for delivery orders", 400);
+    }
+    if (!/\b\d{6}\b/.test(deliveryAddressValue)) {
+      throw createError("Delivery address must contain a 6-digit pincode", 400);
+    }
+  }
+
+  if (!Array.isArray(items) || items.length === 0) {
+    throw createError("Order must contain at least one item", 400);
+  }
+
+  const builtItems = [];
+  for (let i = 0; i < items.length; i++) {
+    const rawItem = items[i];
+    if (!rawItem || typeof rawItem !== "object") {
+      throw createError(`Item at position ${i + 1} is invalid`, 400);
+    }
+    const qty = Number(rawItem.quantity);
+    if (rawItem.quantity === undefined || rawItem.quantity === null || rawItem.quantity === "") {
+      throw createError(`Item at position ${i + 1} is missing quantity`, 400);
+    }
+    if (Number.isNaN(qty) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      throw createError(`Item at position ${i + 1} quantity must be between 1 and 99`, 400);
+    }
+    builtItems.push(await buildOrderItem(restaurant._id.toString(), rawItem, i));
+  }
+
+  const subtotal = builtItems.reduce((sum, it) => sum + it.itemTotal, 0);
+
+  const restaurantDoc = await Restaurant.findById(restaurant._id).select("settings.taxRate").lean();
+  if (!restaurantDoc) {
+    throw createError("Restaurant not found", 404);
+  }
+  const taxRate = Number(restaurantDoc.settings?.taxRate ?? 0);
+  const taxAmount = taxRate > 0 ? Math.round((subtotal * taxRate) / 100) : 0;
+
+  const deliveryCharge = 0;
+
+  const totalAmount = subtotal + taxAmount + deliveryCharge;
+
+  if (totalAmount < 0) {
+    throw createError("Order total cannot be negative", 400);
+  }
+
+  const orderNumber = await generateOrderNumber(restaurant._id.toString());
+
+  const order = await Order.create({
+    restaurantId: restaurant._id,
+    orderNumber,
+    orderType,
+    orderStatus: ORDER_STATUSES.PENDING,
+    customerName,
+    customerPhone,
+    customerEmail: customerEmail || null,
+    deliveryAddress: deliveryAddressValue,
+    specialInstructions: customerSpecialInstructions,
+    orderItems: builtItems,
+    subtotal,
+    discountAmount: 0,
+    taxAmount,
+    taxRate,
+    deliveryCharge,
+    totalAmount,
+    currency: "INR",
+    statusHistory: [
+      {
+        fromStatus: null,
+        toStatus: ORDER_STATUSES.PENDING,
+        changedBy: null,
+        timestamp: new Date(),
+        note: "Order placed via customer portal",
+      },
+    ],
+  });
+
+  return order;
+};
+

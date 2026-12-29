@@ -19,6 +19,8 @@ import {
   Activity,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
+
 const stats = [
   {
     title: "Today's Revenue",
@@ -145,6 +147,8 @@ const statusStyles = {
 };
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+
   const today = new Date().toLocaleDateString("en-IN", {
     day: "numeric",
     month: "long",
@@ -180,7 +184,11 @@ const Dashboard = () => {
             {today}
           </div>
 
-          <button className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600">
+          <button
+            type="button"
+            onClick={() => navigate("/orders/new")}
+            className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600"
+          >
             <Plus size={18} />
             New Order
           </button>

@@ -15,6 +15,8 @@ import staffRoutes from "./src/routes/staffRoutes.js";
 import categoryRoutes from "./src/routes/categoryRoutes.js";
 import menuItemRoutes from "./src/routes/menuItemRoutes.js";
 import orderRoutes from "./src/routes/orderRoutes.js";
+import publicMenuRoutes from "./src/routes/publicMenuRoutes.js";
+import publicOrderRoutes from "./src/routes/publicOrderRoutes.js";
 
 dotenv.config();
 
@@ -49,6 +51,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/menu/categories", categoryRoutes);
 app.use("/api/menu/items", menuItemRoutes);
+app.use("/api/public/menu", publicMenuRoutes);
+app.use("/api/public/orders", publicOrderRoutes);
 app.use("/api/orders", orderRoutes);
 
 app.use(notFound);

@@ -99,7 +99,7 @@ const statusHistoryEntrySchema = new mongoose.Schema(
     changedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      default: null,
     },
     timestamp: {
       type: Date,
@@ -153,7 +153,7 @@ const orderSchema = new mongoose.Schema(
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: [true, "Created by user is required"],
+      default: null,
       index: true,
     },
 
@@ -177,7 +177,22 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
+    customerEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 100,
+      default: null,
+    },
+
     deliveryAddress: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: null,
+    },
+
+    specialInstructions: {
       type: String,
       trim: true,
       maxlength: 500,
@@ -205,6 +220,15 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+
+    // Tax rate (%) applied at order time, snapshotted for historical/audit integrity.
+    // null on orders created before this field was introduced (backward compatible).
+    taxRate: {
+      type: Number,
+      default: null,
+      min: 0,
+      max: 100,
     },
 
     deliveryCharge: {
