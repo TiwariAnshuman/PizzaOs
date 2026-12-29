@@ -181,14 +181,20 @@ const OrderConfirmationPage = () => {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            to="/order/menu"
+            to="/order/track/${order.orderNumber}"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
+          >
+            Track Order
+          </Link>
+          <Link
+            to="/order/menu"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EAD9C6] bg-white px-5 py-3 text-sm font-semibold text-[#1F1B16] transition hover:border-[#B91C1C]"
           >
             Continue browsing menu
           </Link>
           <Link
             to="/order"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E7D8C8] bg-white px-5 py-3 text-sm font-semibold text-[#1F1B16] transition hover:border-[#B91C1C]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EAD9C6] bg-white px-5 py-3 text-sm font-semibold text-[#1F1B16] transition hover:border-[#B91C1C]"
           >
             Back to home
           </Link>

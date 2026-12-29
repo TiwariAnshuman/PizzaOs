@@ -169,8 +169,19 @@ const CheckoutPage = () => {
 
       const data = await customerOrderService.createOrder(payload);
       placedRef.current = true;
+      const orderNumber = data.order?.orderNumber;
+      if (orderNumber) {
+        sessionStorage.setItem(
+          `trackingToken_${orderNumber}`,
+          data.trackingToken || ""
+        );
+        sessionStorage.setItem(
+          `trackingOrder_${orderNumber}`,
+          JSON.stringify(data.order)
+        );
+      }
       clearCart();
-      navigate(`/order/confirmation/${data.order.orderNumber}`, {
+      navigate(`/order/confirmation/${orderNumber}`, {
         replace: true,
         state: { order: data.order },
       });

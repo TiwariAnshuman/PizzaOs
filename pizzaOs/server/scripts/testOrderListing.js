@@ -205,6 +205,15 @@ async function main() {
   const totals = sortTotalDesc.data.orders.map(o => o.totalAmount);
   check("T11 sort desc by totalAmount", totals.every((t, i) => i === 0 || totals[i-1] >= t), `totals=${totals.join(",")}`);
 
+  // 11b. Sort descending by createdAt via hyphen prefix
+  const sortHyphenDesc = await api.get("/orders?sortBy=-createdAt&limit=100", h);
+  const hyphenDates = sortHyphenDesc.data.orders.map(o => new Date(o.createdAt).getTime());
+  check("T11b sort desc by -createdAt hyphen prefix", hyphenDates.every((d, i) => i === 0 || hyphenDates[i-1] >= d));
+
+  // 11c. Invalid sort field with hyphen prefix rejected 400
+  const badHyphenSort = await api.get("/orders?sortBy=-password", h);
+  check("T11c invalid sortBy=-password rejected 400", badHyphenSort.status === 400);
+
   // 12. Combine search + filter
   const combined = await api.get("/orders?search=rahul&orderType=DINE_IN", h);
   check("T12 combined search+filter = 2", combined.data.pagination.total === 2, `got ${combined.data.pagination.total}`);

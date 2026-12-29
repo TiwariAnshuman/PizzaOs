@@ -19,6 +19,7 @@ import ProductDetailsPage from "./customer/pages/ProductDetailsPage";
 import CartPage from "./customer/pages/CartPage";
 import CheckoutPage from "./customer/pages/CheckoutPage";
 import OrderConfirmationPage from "./customer/pages/OrderConfirmationPage";
+import OrderTrackingPage from "./customer/pages/OrderTrackingPage";
 import NotFoundPage from "./customer/pages/NotFoundPage";
 
 import { CartProvider } from "./customer/context/CartContext";
@@ -97,6 +98,7 @@ function App() {
         <Route path="menu/:itemId" element={<ProductDetailsPage />} />
         <Route path="cart" element={<CartPage />} />
 <Route path="checkout" element={<CheckoutPage />} />
+<Route path="track/:orderNumber" element={<OrderTrackingPage />} />
 <Route path="confirmation/:orderNumber" element={<OrderConfirmationPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

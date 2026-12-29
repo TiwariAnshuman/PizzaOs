@@ -3,8 +3,10 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import { createServer } from "http";
 
 import connectDB from "./src/config/db.js";
+import { initSocket } from "./src/socket/index.js";
 
 import healthRoutes from "./src/routes/healthRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
@@ -64,7 +66,11 @@ const startServer = async () => {
 
     const PORT = process.env.PORT || 5000;
 
-    app.listen(PORT, () => {
+    const httpServer = createServer(app);
+
+    initSocket(httpServer);
+
+    httpServer.listen(PORT, () => {
       console.log(`PizzaOS running on port ${PORT}`);
     });
   } catch (error) {

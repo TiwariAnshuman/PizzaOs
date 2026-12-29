@@ -9,6 +9,10 @@ import {
   ORDER_NUMBER_PADDING,
 } from "../constants/orderConstants.js";
 import {
+  normalizePhone,
+  isValidIndianMobile,
+} from "../utils/phoneUtils.js";
+import {
   ORDER_TYPES,
   ORDER_TYPE_VALUES,
   ORDER_STATUSES,
@@ -148,17 +152,23 @@ const parseSortOrder = (value) => {
 export const listOrders = async (restaurantId, query = {}) => {
   const page = parsePage(query.page);
   const limit = parseLimit(query.limit);
-  const sortOrder = parseSortOrder(query.sortOrder);
+  let sortOrder = parseSortOrder(query.sortOrder);
 
   let sortBy = "createdAt";
   if (query.sortBy !== undefined && query.sortBy !== null && query.sortBy !== "") {
-    if (!ALLOWED_SORT_FIELDS.includes(query.sortBy)) {
+    const rawSortBy = String(query.sortBy);
+    const sortDesc = rawSortBy.startsWith("-");
+    const sortField = sortDesc ? rawSortBy.slice(1) : rawSortBy;
+    if (!ALLOWED_SORT_FIELDS.includes(sortField)) {
       throw createError(
         `Invalid sort field. Allowed: ${ALLOWED_SORT_FIELDS.join(", ")}`,
         400
       );
     }
-    sortBy = query.sortBy;
+    sortBy = sortField;
+    if (sortDesc && (query.sortOrder === undefined || query.sortOrder === null || query.sortOrder === "")) {
+      sortOrder = "desc";
+    }
   }
 
   const filter = { restaurantId };
@@ -689,8 +699,9 @@ export const createCustomerOrder = async (restaurant, data = {}) => {
     throw createError("Customer name is required", 400);
   }
 
-  const customerPhone = customerObj.phone != null ? String(customerObj.phone).trim() : null;
-  if (!customerPhone || !/^[6-9]\d{9}$/.test(customerPhone)) {
+  const customerPhoneRaw = customerObj.phone != null ? String(customerObj.phone).trim() : null;
+  const customerPhone = customerPhoneRaw != null ? normalizePhone(customerPhoneRaw) : null;
+  if (!customerPhone || !isValidIndianMobile(customerPhone)) {
     throw createError("Invalid customer phone. Provide a 10-digit Indian mobile number.", 400);
   }
 

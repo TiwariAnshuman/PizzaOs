@@ -1,5 +1,10 @@
+import jwt from "jsonwebtoken";
 import * as orderService from "../services/orderService.js";
 import { resolvePublicRestaurant } from "../services/publicMenuService.js";
+import { Order } from "../models/index.js";
+import { generateTrackingToken } from "../utils/generateTrackingToken.js";
+import { normalizePhone, isValidIndianMobile } from "../utils/phoneUtils.js";
+import { getIO } from "../socket/index.js";
 
 const handleError = (res, error) => {
   if (error.name === "ValidationError") {
@@ -75,6 +80,14 @@ export const updateOrderStatus = async (req, res) => {
       body.cancellationReason
     );
 
+    const io = getIO();
+    io.to(`order:${order._id}`).emit("order:statusUpdated", {
+      orderNumber: order.orderNumber,
+      currentStatus: order.orderStatus,
+      updatedAt: order.updatedAt,
+      restaurantId: order.restaurantId,
+    });
+
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully",
@@ -114,6 +127,128 @@ export const createCustomerOrder = async (req, res) => {
       success: true,
       message: "Order placed successfully",
       order,
+      trackingToken: generateTrackingToken(order._id, order.restaurantId),
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// GET TRACKING TOKEN (public, phone-verified)
+export const getTrackingToken = async (req, res) => {
+  try {
+    const { orderNumber } = req.params;
+    const { phone } = req.query;
+
+    if (!orderNumber || typeof orderNumber !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Order number is required",
+      });
+    }
+
+    const normalizedPhone = normalizePhone(phone);
+    if (!isValidIndianMobile(normalizedPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide a valid 10-digit Indian mobile number.",
+      });
+    }
+
+    const order = await Order.findOne({
+      orderNumber: orderNumber.trim(),
+    }).lean();
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    const storedPhone = normalizePhone(order.customerPhone);
+    if (storedPhone !== normalizedPhone) {
+      return res.status(403).json({
+        success: false,
+        message: "Phone does not match the order",
+      });
+    }
+
+      return res.status(200).json({
+        success: true,
+        message: "Tracking token issued",
+        trackingToken: generateTrackingToken(order._id, order.restaurantId),
+        orderNumber: order.orderNumber,
+      });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// GET TRACKING SUMMARY (public, bearer tracking-token authenticated)
+export const getTrackingSummary = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : null;
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Tracking token is required",
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+    } catch (error) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired tracking token",
+      });
+    }
+
+    if (decoded.tokenType !== "order-tracking") {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid tracking token type",
+      });
+    }
+
+    const order = await Order.findById(decoded.orderId).lean();
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Tracking summary retrieved",
+      order: {
+        orderNumber: order.orderNumber,
+        orderType: order.orderType,
+        orderStatus: order.orderStatus,
+        customerName: order.customerName,
+        createdAt: order.createdAt,
+        orderItems: (order.orderItems || []).map((item) => ({
+          itemName: item.itemName,
+          quantity: item.quantity,
+          itemTotal: item.itemTotal,
+          selectedCustomizations: (item.selectedCustomizations || []).map(
+            (c) => ({
+              groupName: c.groupName,
+              optionName: c.optionName,
+            })
+          ),
+        })),
+        subtotal: order.subtotal,
+        taxAmount: order.taxAmount,
+        totalAmount: order.totalAmount,
+      },
     });
   } catch (error) {
     return handleError(res, error);

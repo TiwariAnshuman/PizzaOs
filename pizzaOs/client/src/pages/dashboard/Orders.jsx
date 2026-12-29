@@ -58,22 +58,29 @@ const Orders = () => {
   const hasLoadedRef = useRef(false);
 
   const buildParams = useCallback(
-    (overrides = {}) => ({
-      page: overrides.page ?? page,
-      limit: PAGE_LIMIT,
-      ...(search.trim() && { search: search.trim() }),
-      ...(status && { status }),
-      ...(orderType && { orderType }),
-      ...(dateFrom && { startDate: dateFrom }),
-      ...(dateTo && { endDate: dateTo }),
-      ...(sortBy && { sortBy }),
-      includeSummary: "true",
-      ...overrides,
-    }),
+    (overrides = {}) => {
+      const sortParam = sortBy.startsWith("-") ? sortBy.slice(1) : sortBy;
+      const sortOrder = sortBy.startsWith("-") ? "desc" : "asc";
+      return {
+        page: overrides.page ?? page,
+        limit: PAGE_LIMIT,
+        ...(search.trim() && { search: search.trim() }),
+        ...(status && { status }),
+        ...(orderType && { orderType }),
+        ...(dateFrom && { startDate: dateFrom }),
+        ...(dateTo && { endDate: dateTo }),
+        ...(sortParam && { sortBy: sortParam }),
+        sortOrder,
+        includeSummary: "true",
+        ...overrides,
+      };
+    },
     [page, search, status, orderType, dateFrom, dateTo, sortBy]
   );
 
   const buildReadyParams = useCallback(() => {
+    const sortParam = sortBy.startsWith("-") ? sortBy.slice(1) : sortBy;
+    const sortOrder = sortBy.startsWith("-") ? "desc" : "asc";
     const params = {
       page: 1,
       limit: 1,
@@ -81,9 +88,9 @@ const Orders = () => {
       ...(orderType && { orderType }),
       ...(dateFrom && { startDate: dateFrom }),
       ...(dateTo && { endDate: dateTo }),
-      ...(sortBy && { sortBy }),
+      ...(sortParam && { sortBy: sortParam }),
+      sortOrder,
     };
-
     return params;
   }, [search, orderType, dateFrom, dateTo, sortBy]);
 
