@@ -123,8 +123,14 @@ export const useOrderTracking = (orderNumber, token) => {
 
     fetchSummary();
 
+    // Polling: fetch summary every 15s as fallback (always active)
+    const pollInterval = setInterval(() => {
+      fetchSummary();
+    }, 15000);
+
     return () => {
       mountedRef.current = false;
+      clearInterval(pollInterval);
       socket.off("tracking:connected", handleConnected);
       socket.off("order:statusUpdated", handleStatusUpdated);
       socket.off("disconnect", handleDisconnect);

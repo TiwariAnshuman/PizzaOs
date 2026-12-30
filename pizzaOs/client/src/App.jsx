@@ -9,6 +9,13 @@ import MenuItems from "./pages/dashboard/MenuItems";
 import Customizations from "./pages/dashboard/Customizations";
 import Orders from "./pages/dashboard/Orders";
 import OrderCreation from "./pages/dashboard/OrderCreation";
+import Kitchen from "./pages/dashboard/Kitchen";
+import InvoiceView from "./pages/dashboard/InvoiceView";
+import ReceiptView from "./pages/dashboard/ReceiptView";
+import RefundManagement from "./pages/dashboard/RefundManagement";
+import CreateRefund from "./pages/dashboard/CreateRefund";
+import RefundDetails from "./pages/dashboard/RefundDetails";
+import RoleRoute from "./routes/RoleRoute";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 
@@ -65,11 +72,41 @@ function App() {
             element={<OrderCreation />}
           />
 
-          {/* POS alias for order creation */}
-          <Route
-            path="/pos"
-            element={<Navigate to="/orders/new" replace />}
-          />
+          {/* Kitchen Display System */}
+          <Route element={<RoleRoute allowedRoles={["admin", "manager", "kitchen"]} />}>
+            <Route
+              path="/kitchen"
+              element={<Kitchen />}
+            />
+          </Route>
+
+          {/* Invoices & Receipts */}
+          <Route element={<RoleRoute allowedRoles={["admin", "manager", "cashier"]} />}>
+            <Route
+              path="/invoices/:id"
+              element={<InvoiceView />}
+            />
+            <Route
+              path="/invoices/:id/receipt"
+              element={<ReceiptView />}
+            />
+          </Route>
+
+          {/* Refunds */}
+          <Route element={<RoleRoute allowedRoles={["admin", "manager", "cashier"]} />}>
+            <Route
+              path="/refunds"
+              element={<RefundManagement />}
+            />
+            <Route
+              path="/refunds/new"
+              element={<CreateRefund />}
+            />
+            <Route
+              path="/refunds/:id"
+              element={<RefundDetails />}
+            />
+          </Route>
 
           {/* Menu Categories */}
           <Route

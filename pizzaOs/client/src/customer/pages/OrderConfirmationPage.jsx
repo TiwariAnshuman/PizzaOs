@@ -181,7 +181,7 @@ const OrderConfirmationPage = () => {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            to="/order/track/${order.orderNumber}"
+            to={`/order/track/${order.orderNumber}`}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
           >
             Track Order

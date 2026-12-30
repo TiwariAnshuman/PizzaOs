@@ -1,5 +1,6 @@
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -94,6 +95,20 @@ const navigation = [
 ];
 
 const Sidebar = ({ isOpen, onClose }) => {
+  const { user } = useAuth();
+  const role = user?.role || "";
+
+  const canViewKitchen = ["admin", "manager", "kitchen"].includes(role);
+
+  // Filter navigation items based on role
+  const filteredNavigation = navigation.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      if (item.path === "/kitchen") return canViewKitchen;
+      return true;
+    }),
+  })).filter((group) => group.items.length > 0);
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -138,7 +153,7 @@ const Sidebar = ({ isOpen, onClose }) => {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-7">
-          {navigation.map((group) => (
+          {filteredNavigation.map((group) => (
             <div key={group.title}>
               <p className="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">
                 {group.title}

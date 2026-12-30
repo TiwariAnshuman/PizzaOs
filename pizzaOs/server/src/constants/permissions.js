@@ -25,6 +25,10 @@ export const PERMISSIONS = {
   BILLING_VIEW: "billing:view",
   BILLING_MANAGE: "billing:manage",
 
+  REFUNDS_VIEW: "refunds:view",
+  REFUNDS_MANAGE: "refunds:manage",
+  PAYMENTS_CORRECT: "payments:correct",
+
   REPORTS_VIEW: "reports:view",
   SETTINGS_MANAGE: "settings:manage",
 };

@@ -3,4 +3,8 @@ export { default as Restaurant } from "./Restaurant.js";
 export { default as MenuCategory } from "./MenuCategory.js";
 export { default as MenuItem } from "./MenuItem.js";
 export { default as Order } from "./Order.js";
+export { default as Payment } from "./Payment.js";
 export { default as Sequence } from "./Sequence.js";
+export { default as Invoice } from "./Invoice.js";
+export { default as Refund } from "./Refund.js";
+export { default as PaymentCorrection } from "./PaymentCorrection.js";

@@ -19,6 +19,8 @@ import menuItemRoutes from "./src/routes/menuItemRoutes.js";
 import orderRoutes from "./src/routes/orderRoutes.js";
 import publicMenuRoutes from "./src/routes/publicMenuRoutes.js";
 import publicOrderRoutes from "./src/routes/publicOrderRoutes.js";
+import kitchenRoutes from "./src/routes/kitchenRoutes.js";
+import billingRoutes from "./src/routes/billingRoutes.js";
 
 dotenv.config();
 
@@ -56,6 +58,8 @@ app.use("/api/menu/items", menuItemRoutes);
 app.use("/api/public/menu", publicMenuRoutes);
 app.use("/api/public/orders", publicOrderRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/kitchen", kitchenRoutes);
+app.use("/api/billing", billingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

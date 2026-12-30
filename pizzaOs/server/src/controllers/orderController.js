@@ -80,13 +80,20 @@ export const updateOrderStatus = async (req, res) => {
       body.cancellationReason
     );
 
-    const io = getIO();
-    io.to(`order:${order._id}`).emit("order:statusUpdated", {
-      orderNumber: order.orderNumber,
-      currentStatus: order.orderStatus,
-      updatedAt: order.updatedAt,
-      restaurantId: order.restaurantId,
-    });
+const io = getIO();
+io.to(`order:${order._id}`).emit("order:statusUpdated", {
+  orderNumber: order.orderNumber,
+  currentStatus: order.orderStatus,
+  updatedAt: order.updatedAt,
+  restaurantId: order.restaurantId,
+});
+io.to(`restaurant:${order.restaurantId}`).emit("kitchen:orderUpdated", {
+  orderId: order._id,
+  orderNumber: order.orderNumber,
+  status: order.orderStatus,
+  eventType: "status_changed",
+  timestamp: order.updatedAt,
+});
 
     return res.status(200).json({
       success: true,
@@ -107,6 +114,15 @@ export const createOrder = async (req, res) => {
       req.body
     );
 
+    const io = getIO();
+    io.to(`restaurant:${order.restaurantId}`).emit("kitchen:orderCreated", {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      status: order.orderStatus,
+      eventType: "order_created",
+      timestamp: order.createdAt,
+    });
+
     return res.status(201).json({
       success: true,
       message: "Order created successfully",
@@ -122,6 +138,15 @@ export const createCustomerOrder = async (req, res) => {
   try {
     const restaurant = await resolvePublicRestaurant(req.body.restaurantSlug);
     const order = await orderService.createCustomerOrder(restaurant, req.body);
+
+    const io = getIO();
+    io.to(`restaurant:${order.restaurantId}`).emit("kitchen:orderCreated", {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      status: order.orderStatus,
+      eventType: "order_created",
+      timestamp: order.createdAt,
+    });
 
     return res.status(201).json({
       success: true,

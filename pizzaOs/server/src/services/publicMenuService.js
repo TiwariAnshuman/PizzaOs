@@ -51,18 +51,14 @@ export const resolvePublicRestaurant = async (restaurantSlug) => {
 
   const restaurants = await Restaurant.find({ isActive: true })
     .select("name slug")
-    .limit(2);
-
-  if (restaurants.length === 1) return restaurants[0];
+    .sort({ createdAt: 1 })
+    .limit(1);
 
   if (restaurants.length === 0) {
     throw createError("No active restaurant found", 404);
   }
 
-  throw createError(
-    "Restaurant context is required. Provide restaurantSlug.",
-    400
-  );
+  return restaurants[0];
 };
 
 export const getPublicMenu = async (query = {}) => {

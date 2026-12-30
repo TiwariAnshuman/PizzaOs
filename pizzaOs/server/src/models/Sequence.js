@@ -12,6 +12,16 @@ const sequenceSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    invoiceCounter: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    refundCounter: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: false,

@@ -132,3 +132,24 @@ export const summarizeItems = (orderItems) => {
     : `${lineCount} ${lineCount === 1 ? "item" : "items"} · ${totalQty} qty`;
   return { lineCount, totalQty, label };
 };
+
+export const REFUND_TYPE_LABELS = {
+  FULL: "Full Refund",
+  PARTIAL: "Partial Refund",
+};
+
+export const REFUND_STATUS_LABELS = {
+  PENDING: "Pending",
+  PROCESSING: "Processing",
+  SUCCEEDED: "Succeeded",
+  FAILED: "Failed",
+  CANCELLED: "Cancelled",
+};
+
+export const REFUND_STATUS_STYLES = {
+  PENDING: { classes: "bg-amber-50 text-amber-700 ring-amber-600/20", dot: "bg-amber-500" },
+  PROCESSING: { classes: "bg-blue-50 text-blue-700 ring-blue-600/20", dot: "bg-blue-500" },
+  SUCCEEDED: { classes: "bg-teal-50 text-teal-700 ring-teal-600/20", dot: "bg-teal-500" },
+  FAILED: { classes: "bg-rose-50 text-rose-700 ring-rose-600/20", dot: "bg-rose-500" },
+  CANCELLED: { classes: "bg-gray-100 text-gray-700 ring-gray-500/20", dot: "bg-gray-400" },
+};

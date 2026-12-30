@@ -250,6 +250,25 @@ const orderSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Payment tracking (Phase 6.2).
+    paymentStatus: {
+      type: String,
+      enum: ["UNPAID", "PARTIALLY_PAID", "PAID", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"],
+      default: "UNPAID",
+    },
+
+    totalPaid: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    totalRefunded: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     // Append-only status history (initial creation entry + each successful transition).
     // Clients cannot edit or delete history; the service only pushes new entries atomically.
     statusHistory: {
