@@ -1,5 +1,12 @@
 import api from "./api";
 
+// Get a single payment by ID.
+// Response: { success, message, payment }
+const getPayment = async (id) => {
+  const response = await api.get(`/billing/payments/${id}`);
+  return response.data.payment;
+};
+
 // Generate the next invoice number for the restaurant.
 // Response: { success, message, invoiceNumber }
 const generateInvoiceNumber = async () => {
@@ -105,7 +112,50 @@ const listPaymentCorrections = async (paymentId, params = {}) => {
   return response.data;
 };
 
+// Analytics: Revenue overview.
+// Response: { success, message, data: { grossCollections, successfulRefunds, netCollections, ... } }
+const getAnalyticsOverview = async (params = {}) => {
+  const response = await api.get("/billing/analytics/overview", { params });
+  return response.data.data;
+};
+
+// Analytics: Payment method distribution.
+// Response: { success, message, data: { distribution, totalAmount, totalCount } }
+const getAnalyticsPayments = async (params = {}) => {
+  const response = await api.get("/billing/analytics/payments", { params });
+  return response.data.data;
+};
+
+// Analytics: Refund summary.
+// Response: { success, message, data: { totalRequests, succeeded, pending, ... } }
+const getAnalyticsRefunds = async (params = {}) => {
+  const response = await api.get("/billing/analytics/refunds", { params });
+  return response.data.data;
+};
+
+// Analytics: Outstanding payments.
+// Response: { success, message, data: { unpaid, partiallyPaid, totalOutstanding, ... } }
+const getAnalyticsOutstanding = async () => {
+  const response = await api.get("/billing/analytics/outstanding");
+  return response.data.data;
+};
+
+// Analytics: Financial trends (daily).
+// Response: { success, message, data: { trends, period, timezone } }
+const getAnalyticsTrends = async (params = {}) => {
+  const response = await api.get("/billing/analytics/trends", { params });
+  return response.data.data;
+};
+
+// Analytics: Recent transactions.
+// Response: { success, message, data: { transactions, pagination } }
+const getAnalyticsTransactions = async (params = {}) => {
+  const response = await api.get("/billing/analytics/transactions", { params });
+  return response.data.data;
+};
+
 const billingService = {
+  getPayment,
   generateInvoiceNumber,
   createInvoice,
   listInvoices,
@@ -121,6 +171,12 @@ const billingService = {
   cancelRefund,
   createPaymentCorrection,
   listPaymentCorrections,
+  getAnalyticsOverview,
+  getAnalyticsPayments,
+  getAnalyticsRefunds,
+  getAnalyticsOutstanding,
+  getAnalyticsTrends,
+  getAnalyticsTransactions,
 };
 
 export default billingService;

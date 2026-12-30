@@ -22,6 +22,11 @@ const sequenceSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    correctionCounter: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: false,

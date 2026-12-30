@@ -222,6 +222,10 @@ export const getPaymentById = async (restaurantId, paymentId) => {
     throw createError("Payment not found", 404);
   }
 
+  if (payment.totalRefunded === undefined || payment.totalRefunded === null) {
+    payment.totalRefunded = 0;
+  }
+
   return payment;
 };
 
@@ -575,22 +579,22 @@ export const calculateRefundableAmount = async (restaurantId, paymentId) => {
     throw createError("Payment not found", 404);
   }
 
-  const successfulRefunds = await Refund.find({
-    restaurantId,
-    paymentId,
-    status: "SUCCEEDED",
-  }).lean();
+  if (payment.totalRefunded === undefined || payment.totalRefunded === null) {
+    payment.totalRefunded = 0;
+  }
+  if (payment.pendingRefundTotal === undefined || payment.pendingRefundTotal === null) {
+    payment.pendingRefundTotal = 0;
+  }
 
-  const totalRefunded = successfulRefunds.reduce(
-    (sum, r) => sum + (r.amount || 0),
-    0
-  );
+  const totalRefunded = payment.totalRefunded;
+  const totalReserved = payment.pendingRefundTotal;
 
   return {
     payment,
     paymentAmount: payment.amount,
     totalRefunded,
-    refundableAmount: Math.max(0, payment.amount - totalRefunded),
+    totalReserved,
+    refundableAmount: Math.max(0, payment.amount - totalRefunded - totalReserved),
   };
 };
 
@@ -662,47 +666,73 @@ export const createRefund = async (restaurantId, data = {}) => {
     }
   }
 
-  // Calculate refundable amount
-  const successfulRefunds = await Refund.find({
-    restaurantId,
-    paymentId,
-    status: "SUCCEEDED",
-  }).lean();
-
-  const totalRefunded = successfulRefunds.reduce(
-    (sum, r) => sum + (r.amount || 0),
-    0
+  // Atomically reserve the refund amount at the payment level with a guard
+  // condition. The condition ensures payment.totalRefunded + payment.pendingRefundTotal
+  // before increment leaves room for this refund amount. This prevents concurrent
+  // refund creations from collectively exceeding the payment amount.
+  const reservationResult = await Payment.updateOne(
+    {
+      _id: paymentId,
+      restaurantId,
+      $expr: {
+        $lte: [
+          { $add: [{ $ifNull: ["$totalRefunded", 0] }, { $ifNull: ["$pendingRefundTotal", 0] }] },
+          { $subtract: [payment.amount, amount] },
+        ],
+      },
+    },
+    {
+      $inc: { pendingRefundTotal: amount },
+    }
   );
-  const refundableAmount = Math.max(0, payment.amount - totalRefunded);
 
-  if (amount > refundableAmount) {
+  if (reservationResult.modifiedCount === 0) {
+    // Another concurrent refund consumed the remaining refundable balance.
     throw createError(
-      `Refund amount (${amount}) exceeds remaining refundable amount (${refundableAmount})`,
+      `Refund amount (${amount}) exceeds remaining refundable amount`,
       400
     );
   }
 
-  // Determine refund type
-  const refundType = amount >= refundableAmount ? "FULL" : "PARTIAL";
+  // Determine refund type: FULL if this equals the remaining refundable
+  // amount before this refund was created.
+  const refundableBeforeReservation = Math.max(
+    0,
+    payment.amount - (payment.totalRefunded || 0) - (payment.pendingRefundTotal || 0)
+  );
+  const refundType =
+    amount >= refundableBeforeReservation && refundableBeforeReservation > 0
+      ? "FULL"
+      : "PARTIAL";
 
   // Generate refund number atomically
   const refundNumber = await generateRefundNumber(restaurantId);
 
-  // Create refund record
-  const refund = await Refund.create({
-    restaurantId,
-    paymentId,
-    orderId,
-    refundNumber,
-    refundType,
-    amount,
-    currency: payment.currency || "INR",
-    reason: String(reason).trim(),
-    notes: notes ? String(notes).trim() : null,
-    status: "PENDING",
-    initiatedBy,
-    idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
-  });
+  // Create refund record. If creation fails, release the pending reservation
+  // to avoid leaking funds in pendingRefundTotal.
+  let refund;
+  try {
+    refund = await Refund.create({
+      restaurantId,
+      paymentId,
+      orderId,
+      refundNumber,
+      refundType,
+      amount,
+      currency: payment.currency || "INR",
+      reason: String(reason).trim(),
+      notes: notes ? String(notes).trim() : null,
+      status: "PENDING",
+      initiatedBy,
+      idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
+    });
+  } catch (error) {
+    await Payment.updateOne(
+      { _id: paymentId, restaurantId },
+      { $inc: { pendingRefundTotal: -amount } }
+    );
+    throw error;
+  }
 
   return refund;
 };
@@ -744,6 +774,20 @@ export const processRefund = async (restaurantId, refundId, data = {}) => {
     throw createError(`Cannot process refund in ${refund.status} state`, 409);
   }
 
+  // Fetch payment for amount validation (payment.amount is immutable)
+  const payment = await Payment.findOne({
+    _id: refund.paymentId,
+    restaurantId,
+  }).lean();
+
+  if (!payment) {
+    throw createError("Payment not found", 404);
+  }
+
+  if (payment.totalRefunded === undefined || payment.totalRefunded === null) {
+    payment.totalRefunded = 0;
+  }
+
   refund.status = newStatus;
   refund.processedBy = processedBy;
   refund.processedAt = new Date();
@@ -754,45 +798,134 @@ export const processRefund = async (restaurantId, refundId, data = {}) => {
       ? String(externalRefundReference).trim()
       : null;
 
-    // Atomically update order refunded totals with guard condition
-    const order = await Order.findOne({
-      _id: refund.orderId,
-      restaurantId,
-    }).lean();
+    // Persist the refund status transition BEFORE financial updates so the
+    // refund is not left PENDING while funds have already moved. If any
+    // financial update fails, compensate by reverting the refund to PENDING
+    // and reversing only the financial changes that were actually applied.
+    await refund.save();
 
-    if (!order) {
-      throw createError("Order not found", 404);
-    }
+    let paymentUpdated = false;
+    let orderUpdated = false;
 
-    const newTotalRefunded = (order.totalRefunded || 0) + refund.amount;
-    const newPaymentStatus = calculateOrderPaymentStatusAfterRefund(
-      order.totalPaid || 0,
-      newTotalRefunded
-    );
+    try {
+      // Atomically move the refund from pending reservation to succeeded
+      // total. Decrement pendingRefundTotal and increment totalRefunded in a
+      // single atomic update. The guard ensures totalRefunded + pendingRefundTotal
+      // before increment does not exceed the payment amount. The refund amount
+      // moves from pending to succeeded, so the total does not change.
+      const paymentUpdateResult = await Payment.updateOne(
+        {
+          _id: refund.paymentId,
+          restaurantId,
+          $expr: {
+            $lte: [
+              { $add: [{ $ifNull: ["$totalRefunded", 0] }, { $ifNull: ["$pendingRefundTotal", 0] }] },
+              payment.amount,
+            ],
+          },
+        },
+        {
+          $inc: {
+            pendingRefundTotal: -refund.amount,
+            totalRefunded: refund.amount,
+          },
+        }
+      );
 
-    const updateResult = await Order.updateOne(
-      {
+      if (paymentUpdateResult.modifiedCount === 0) {
+        throw createError(
+          "Insufficient refundable balance due to concurrent refund processing",
+          409
+        );
+      }
+      paymentUpdated = true;
+
+      // Atomically update order refunded totals with guard condition
+      const order = await Order.findOne({
         _id: refund.orderId,
         restaurantId,
-        totalRefunded: order.totalRefunded || 0,
-      },
-      {
-        $inc: { totalRefunded: refund.amount },
-        $set: { paymentStatus: newPaymentStatus },
-      }
-    );
+      }).lean();
 
-    if (updateResult.modifiedCount === 0) {
-      throw createError(
-        "Order refund totals were modified by another process",
-        409
+      if (!order) {
+        throw createError("Order not found", 404);
+      }
+
+      const newTotalRefunded = (order.totalRefunded || 0) + refund.amount;
+      const newPaymentStatus = calculateOrderPaymentStatusAfterRefund(
+        order.totalPaid || 0,
+        newTotalRefunded
       );
+
+      const updateResult = await Order.updateOne(
+        {
+          _id: refund.orderId,
+          restaurantId,
+          totalRefunded: order.totalRefunded || 0,
+        },
+        {
+          $inc: { totalRefunded: refund.amount },
+          $set: { paymentStatus: newPaymentStatus },
+        }
+      );
+
+      if (updateResult.modifiedCount === 0) {
+        throw createError(
+          "Order refund totals were modified by another process",
+          409
+        );
+      }
+      orderUpdated = true;
+    } catch (error) {
+      // Compensate: revert the refund to PENDING and reverse only the
+      // financial changes that were actually applied.
+      try {
+        if (paymentUpdated) {
+          await Payment.updateOne(
+            { _id: refund.paymentId, restaurantId },
+            {
+              $inc: {
+                totalRefunded: -refund.amount,
+                pendingRefundTotal: refund.amount,
+              },
+            }
+          );
+        }
+        if (orderUpdated) {
+          await Order.updateOne(
+            { _id: refund.orderId, restaurantId },
+            { $inc: { totalRefunded: -refund.amount } }
+          );
+        }
+      } catch (compensateError) {
+        // If compensation itself fails, log and rethrow the original error.
+        // The refund remains SUCCEEDED with a detectable inconsistency.
+        console.error(
+          "CRITICAL: Refund compensation failed after processRefund error",
+          { refundId: refund._id, error: compensateError.message }
+        );
+      }
+
+      refund.status = "PENDING";
+      refund.processedBy = null;
+      refund.processedAt = null;
+      refund.refundMethod = null;
+      refund.externalRefundReference = null;
+      refund.failureReason = error.message;
+      await refund.save();
+
+      throw error;
     }
   } else if (newStatus === "FAILED") {
     refund.failureReason = failureReason ? String(failureReason).trim() : null;
-  }
 
-  await refund.save();
+    // Release the pending reservation when a refund fails.
+    await Payment.updateOne(
+      { _id: refund.paymentId, restaurantId },
+      { $inc: { pendingRefundTotal: -refund.amount } }
+    );
+
+    await refund.save();
+  }
 
   return refund;
 };
@@ -820,14 +953,16 @@ export const cancelRefund = async (restaurantId, refundId, data = {}) => {
     throw createError(`Cannot cancel refund in ${refund.status} state`, 409);
   }
 
-  if (refund.status === "SUCCEEDED") {
-    throw createError("Cannot cancel a successful refund", 409);
-  }
-
   refund.status = "CANCELLED";
   refund.processedBy = cancelledBy;
   refund.processedAt = new Date();
   refund.failureReason = cancelReason ? String(cancelReason).trim() : null;
+
+  // Release the pending reservation when a refund is cancelled.
+  await Payment.updateOne(
+    { _id: refund.paymentId, restaurantId },
+    { $inc: { pendingRefundTotal: -refund.amount } }
+  );
 
   await refund.save();
 
@@ -952,7 +1087,7 @@ export const generateCorrectionNumber = async (restaurantId) => {
 
   const sequence = await Sequence.findOneAndUpdate(
     { _id: restaurantId },
-    { $inc: { refundCounter: 1 } },
+    { $inc: { correctionCounter: 1 } },
     { upsert: true, returnDocument: "after" }
   );
 
@@ -960,7 +1095,7 @@ export const generateCorrectionNumber = async (restaurantId) => {
     throw createError("Unable to generate correction number", 500);
   }
 
-  const padded = String(sequence.refundCounter).padStart(4, "0");
+  const padded = String(sequence.correctionCounter).padStart(4, "0");
 
   return `${slug}-${year}-${padded}`;
 };
@@ -1059,7 +1194,14 @@ export const createPaymentCorrection = async (restaurantId, data = {}) => {
     updateData.notes = correctedValue ? String(correctedValue).trim() : null;
   }
 
-  await Payment.updateOne({ _id: paymentId, restaurantId }, { $set: updateData });
+  try {
+    await Payment.updateOne({ _id: paymentId, restaurantId }, { $set: updateData });
+  } catch (error) {
+    // Remove the audit record if the payment update fails, so the correction
+    // history cannot show a change that was never applied.
+    await PaymentCorrection.deleteOne({ _id: correction._id, restaurantId });
+    throw error;
+  }
 
   return correction;
 };

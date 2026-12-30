@@ -15,6 +15,8 @@ import ReceiptView from "./pages/dashboard/ReceiptView";
 import RefundManagement from "./pages/dashboard/RefundManagement";
 import CreateRefund from "./pages/dashboard/CreateRefund";
 import RefundDetails from "./pages/dashboard/RefundDetails";
+import PaymentCorrection from "./pages/dashboard/PaymentCorrection";
+import BillingDashboard from "./pages/dashboard/BillingDashboard";
 import RoleRoute from "./routes/RoleRoute";
 
 import DashboardLayout from "./layouts/DashboardLayout";
@@ -105,6 +107,22 @@ function App() {
             <Route
               path="/refunds/:id"
               element={<RefundDetails />}
+            />
+          </Route>
+
+          {/* Billing Dashboard */}
+          <Route element={<RoleRoute allowedRoles={["admin", "manager", "cashier"]} />}>
+            <Route
+              path="/billing"
+              element={<BillingDashboard />}
+            />
+          </Route>
+
+          {/* Payment Corrections (admin only) */}
+          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+            <Route
+              path="/payments/:paymentId/corrections"
+              element={<PaymentCorrection />}
             />
           </Route>
 

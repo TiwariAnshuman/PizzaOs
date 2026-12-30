@@ -414,7 +414,7 @@ export const listPaymentCorrections = async (req, res) => {
   try {
     const result = await billingService.listPaymentCorrections(
       req.user.restaurantId,
-      req.query
+      { ...req.query, paymentId: req.params.id }
     );
 
     return res.status(200).json({

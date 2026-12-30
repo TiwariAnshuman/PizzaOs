@@ -26,6 +26,14 @@ import {
   createPaymentCorrection,
   listPaymentCorrections,
 } from "../controllers/billingController.js";
+import {
+  getOverview,
+  getPayments,
+  getRefunds,
+  getOutstanding,
+  getTrends,
+  getTransactions,
+} from "../controllers/billingAnalyticsController.js";
 
 const router = express.Router();
 
@@ -165,11 +173,46 @@ router.post(
   createPaymentCorrection
 );
 
-// List payment corrections
+// Analytics: Overview
 router.get(
-  "/payments/:id/corrections",
-  authorize(PERMISSIONS.PAYMENTS_CORRECT),
-  listPaymentCorrections
+  "/analytics/overview",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getOverview
+);
+
+// Analytics: Payment distribution
+router.get(
+  "/analytics/payments",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getPayments
+);
+
+// Analytics: Refund summary
+router.get(
+  "/analytics/refunds",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getRefunds
+);
+
+// Analytics: Outstanding payments
+router.get(
+  "/analytics/outstanding",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getOutstanding
+);
+
+// Analytics: Financial trends
+router.get(
+  "/analytics/trends",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getTrends
+);
+
+// Analytics: Recent transactions
+router.get(
+  "/analytics/transactions",
+  authorize(PERMISSIONS.BILLING_VIEW),
+  getTransactions
 );
 
 export default router;

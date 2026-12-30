@@ -22,6 +22,19 @@ const paymentSchema = new mongoose.Schema(
       required: [true, "Payment amount is required"],
       min: [1, "Payment amount must be a positive integer in paise"],
     },
+
+    totalRefunded: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    pendingRefundTotal: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     method: {
       type: String,
       enum: PAYMENT_METHODS,
