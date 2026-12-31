@@ -31,4 +31,8 @@ export const PERMISSIONS = {
 
   REPORTS_VIEW: "reports:view",
   SETTINGS_MANAGE: "settings:manage",
+
+  RECONCILIATION_VIEW: "reconciliation:view",
+  RECONCILIATION_RUN: "reconciliation:run",
+  RECONCILIATION_MANAGE: "reconciliation:manage",
 };

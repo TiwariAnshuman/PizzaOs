@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Printer, ArrowLeft, RefreshCw } from "lucide-react";
 
@@ -16,25 +16,35 @@ const ReceiptView = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [printing, setPrinting] = useState(false);
+  const requestRef = useRef(0);
 
   const canManage = user
     ? ["admin", "manager", "cashier"].includes(user.role)
     : false;
 
   const fetchInvoice = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError("");
     try {
       const data = await billingService.getInvoiceForPrint(id);
+      if (requestId !== requestRef.current) return;
       setInvoice(data);
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       setError(
         err.response?.data?.message || "Unable to load receipt. Please try again."
       );
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) {
+        setLoading(false);
+      }
     }
   }, [id]);
+
+  useEffect(() => {
+    fetchInvoice();
+  }, [fetchInvoice]);
 
   const handlePrint = () => setPrinting(true);
 

@@ -11,6 +11,7 @@ import Orders from "./pages/dashboard/Orders";
 import OrderCreation from "./pages/dashboard/OrderCreation";
 import Kitchen from "./pages/dashboard/Kitchen";
 import InvoiceView from "./pages/dashboard/InvoiceView";
+import InvoiceList from "./pages/dashboard/InvoiceList";
 import ReceiptView from "./pages/dashboard/ReceiptView";
 import RefundManagement from "./pages/dashboard/RefundManagement";
 import CreateRefund from "./pages/dashboard/CreateRefund";
@@ -84,6 +85,10 @@ function App() {
 
           {/* Invoices & Receipts */}
           <Route element={<RoleRoute allowedRoles={["admin", "manager", "cashier"]} />}>
+            <Route
+              path="/invoices"
+              element={<InvoiceList />}
+            />
             <Route
               path="/invoices/:id"
               element={<InvoiceView />}

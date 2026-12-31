@@ -8,3 +8,6 @@ export { default as Sequence } from "./Sequence.js";
 export { default as Invoice } from "./Invoice.js";
 export { default as Refund } from "./Refund.js";
 export { default as PaymentCorrection } from "./PaymentCorrection.js";
+export { default as FinancialReconciliation } from "./FinancialReconciliation.js";
+export { default as ReconciliationDiscrepancy } from "./ReconciliationDiscrepancy.js";
+export { default as ReconciliationDetection } from "./ReconciliationDetection.js";

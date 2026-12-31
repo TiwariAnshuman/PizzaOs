@@ -14,6 +14,9 @@ import {
   X,
   FolderOpen,
   UtensilsCrossed,
+  CreditCard,
+  RefreshCw,
+  FileText,
 } from "lucide-react";
 
 const navigation = [
@@ -64,6 +67,26 @@ const navigation = [
         name: "Menu Items",
         path: "/menu/items",
         icon: UtensilsCrossed,
+      },
+    ],
+  },
+  {
+    title: "FINANCIAL",
+    items: [
+      {
+        name: "Billing",
+        path: "/billing",
+        icon: CreditCard,
+      },
+      {
+        name: "Refunds",
+        path: "/refunds",
+        icon: RefreshCw,
+      },
+      {
+        name: "Invoices",
+        path: "/invoices",
+        icon: FileText,
       },
     ],
   },
