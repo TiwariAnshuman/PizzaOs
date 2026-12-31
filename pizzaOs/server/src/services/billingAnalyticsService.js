@@ -8,7 +8,7 @@ const createError = (message, statusCode = 400) => {
 
 const getRestaurantTimezone = async (restaurantId) => {
   const restaurant = await Restaurant.findById(restaurantId).lean();
-  return restaurant?.timezone || "Asia/Kolkata";
+  return restaurant?.settings?.timezone || "Asia/Kolkata";
 };
 
 const parseDateRange = (query, timezone = "Asia/Kolkata") => {
@@ -28,12 +28,24 @@ const parseDateRange = (query, timezone = "Asia/Kolkata") => {
     // Custom range: interpret as dates in restaurant timezone
     const startParts = query.startDate.split("-");
     const endParts = query.endDate.split("-");
+    // Validate date format
+    if (startParts.length !== 3 || endParts.length !== 3 ||
+        isNaN(Number(startParts[0])) || isNaN(Number(startParts[1])) || isNaN(Number(startParts[2])) ||
+        isNaN(Number(endParts[0])) || isNaN(Number(endParts[1])) || isNaN(Number(endParts[2]))) {
+      throw createError("Invalid date format. Use YYYY-MM-DD.", 400);
+    }
     // Create UTC midnight for the start date in restaurant TZ
     startDate = new Date(`${query.startDate}T00:00:00`);
+    if (isNaN(startDate.getTime())) {
+      throw createError("Invalid start date", 400);
+    }
     // Adjust to UTC by subtracting timezone offset
     const tzOffset = getTimezoneOffset(timezone, startDate);
     startDate = new Date(startDate.getTime() - tzOffset);
     endDate = new Date(`${query.endDate}T23:59:59.999`);
+    if (isNaN(endDate.getTime())) {
+      throw createError("Invalid end date", 400);
+    }
     const tzOffsetEnd = getTimezoneOffset(timezone, endDate);
     endDate = new Date(endDate.getTime() - tzOffsetEnd);
   } else {

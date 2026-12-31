@@ -173,6 +173,13 @@ router.post(
   createPaymentCorrection
 );
 
+// List payment corrections for a payment
+router.get(
+  "/payments/:id/corrections",
+  authorize(PERMISSIONS.PAYMENTS_CORRECT),
+  listPaymentCorrections
+);
+
 // Analytics: Overview
 router.get(
   "/analytics/overview",
